@@ -76,6 +76,13 @@
             width: 16px;
             margin-top: -6px;
         }
+        input[type=range].unfold-slider::-webkit-slider-thumb {
+            background: #34d399;
+            box-shadow: 0 0 12px rgba(52, 211, 153, 0.75);
+            height: 15px;
+            width: 15px;
+            margin-top: -5.5px;
+        }
         .glass-panel {
             background: rgba(11, 15, 24, 0.78);
             backdrop-filter: blur(18px);
@@ -191,6 +198,12 @@
                 <span id="slice-btn-label">Slicer: OFF</span>
             </button>
 
+            <!-- Quick Break Apart / 2D Net Unfold Pill -->
+            <button onclick="quickCycleUnfold()" id="top-unfold-btn" class="glass-panel hover:bg-white/10 text-xs font-medium px-3 py-2 rounded-2xl flex items-center gap-2 transition-all border border-emerald-500/30 text-emerald-300">
+                <span id="top-unfold-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                <span id="top-unfold-label">Parts: Assembled</span>
+            </button>
+
             <!-- Studio Environment Toggle -->
             <button onclick="toggleStudioBackdrop()" id="studio-env-btn" title="Switch Studio Environment (Dark Architectural Lab / Blueprint Studio)" class="glass-panel hover:bg-white/10 text-xs font-medium px-3 py-2 rounded-2xl text-slate-300 hover:text-white transition-all hidden sm:flex items-center gap-1.5">
                 <svg class="w-3.5 h-3.5 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
@@ -227,11 +240,34 @@
                 <p id="intuition-desc" class="text-xs text-slate-300 leading-relaxed">
                     Anchored above the studio floor, this 4D hypercube casts a 3D shadow of an inner cube nested inside an outer cube. Rotating through the <span class="text-fuchsia-300 font-medium">XW hyper-plane</span> turns the tesseract smoothly inside-out.
                 </p>
-                <div class="mt-2.5 pt-2 border-t border-white/10 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-slate-400 font-mono">
+                <!-- Dynamic Dimensional Part Breakdown Hierarchy -->
+                <div id="hierarchy-breakdown" class="mt-2.5 px-2.5 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-[10px] font-mono text-emerald-200 leading-snug">
+                    1 Tesseract = 8 Cubes (3D) = 24 Squares (2D) = 32 Edges = 16 Vertices
+                </div>
+                <div class="mt-2 pt-2 border-t border-white/10 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-slate-400 font-mono">
                     <span>🖱️ Drag: Orbit/Rotate</span>
-                    <span class="text-fuchsia-300">⇧ Shift+Drag: 4D W-Rotate</span>
-                    <span>[Space] Moto</span>
-                    <span>[C] Compare</span>
+                    <span class="text-emerald-300">👆 Click Part: Inspect/Isolate</span>
+                    <span class="text-fuchsia-300">⇧ Shift+Drag: 4D</span>
+                </div>
+            </div>
+
+            <!-- Selected Part Inspector Card (Appears when user clicks a part on canvas) -->
+            <div id="part-inspector-card" class="hidden glass-panel rounded-2xl p-3.5 pointer-events-auto border border-emerald-400/40 transition-all">
+                <div class="flex items-center justify-between mb-1">
+                    <span class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                        Selected Part Inspector
+                    </span>
+                    <button onclick="clearSelectedPart()" class="text-slate-400 hover:text-white text-xs px-1">✕</button>
+                </div>
+                <div id="selected-part-title" class="text-xs font-semibold text-white mt-1">Cell #1 (3D Cube) → Face #1 (2D Square)</div>
+                <div id="selected-part-sub" class="text-[11px] font-mono text-emerald-200/90 mt-0.5">2D Planar Face • 4 Vertices • 4 Edges</div>
+                <div class="mt-2.5 flex items-center gap-2">
+                    <button onclick="toggleIsolatePart()" id="isolate-part-btn" class="flex-1 py-1.5 px-2.5 rounded-xl text-[11px] font-semibold bg-emerald-500/25 hover:bg-emerald-500/35 text-emerald-200 border border-emerald-400/40 transition">
+                        Isolate This Part
+                    </button>
+                    <button onclick="clearSelectedPart()" class="py-1.5 px-2.5 rounded-xl text-[11px] font-medium bg-white/5 hover:bg-white/10 text-slate-300 transition">
+                        Show All
+                    </button>
                 </div>
             </div>
 
@@ -289,6 +325,63 @@
             <!-- Scrollable Controls Area -->
             <div class="p-3.5 overflow-y-auto custom-scrollbar flex-1 space-y-4">
                 
+                <!-- PART DECOMPOSITION & 2D NET UNFOLDING -->
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-semibold text-emerald-300 flex items-center gap-1.5">
+                            <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+                            Parts &amp; 2D Net Unfold
+                        </span>
+                        <span id="part-count-badge" class="px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">
+                            48 2D Parts
+                        </span>
+                    </div>
+
+                    <div class="bg-emerald-950/20 border border-emerald-500/25 rounded-xl p-3 space-y-3">
+                        <!-- One-Click Part Decomposition Presets -->
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <button onclick="setUnfoldPreset('assembled')" id="unfold-preset-assembled" class="unfold-preset-btn py-1.5 px-2 rounded-lg text-[11px] font-medium bg-emerald-500/25 border border-emerald-400/40 text-white transition text-center">
+                                Assembled
+                            </button>
+                            <button onclick="setUnfoldPreset('exploded')" id="unfold-preset-exploded" class="unfold-preset-btn py-1.5 px-2 rounded-lg text-[11px] font-medium bg-white/5 text-slate-300 hover:bg-white/10 transition text-center">
+                                Explode
+                            </button>
+                            <button onclick="setUnfoldPreset('net2d')" id="unfold-preset-net2d" class="unfold-preset-btn py-1.5 px-2 rounded-lg text-[11px] font-medium bg-white/5 text-emerald-200 hover:bg-emerald-500/15 transition text-center border border-emerald-500/20">
+                                2D Net
+                            </button>
+                        </div>
+
+                        <!-- Explode Parts Slider (0% - 100%) -->
+                        <div>
+                            <div class="flex justify-between text-[11px] font-mono mb-1">
+                                <span class="text-slate-300">Explode Parts</span>
+                                <span id="val-explode" class="text-emerald-300">0%</span>
+                            </div>
+                            <input type="range" id="slider-explode" min="0" max="100" step="1" value="0" class="w-full unfold-slider">
+                        </div>
+
+                        <!-- Unfold to 2D Net Slider (0% - 100%) -->
+                        <div>
+                            <div class="flex justify-between text-[11px] font-mono mb-1">
+                                <span class="text-slate-300">Unfold to 2D Net</span>
+                                <span id="val-unfold2d" class="text-emerald-300">0%</span>
+                            </div>
+                            <input type="range" id="slider-unfold2d" min="0" max="100" step="1" value="0" class="w-full unfold-slider">
+                        </div>
+
+                        <!-- Stage & Inspector Options -->
+                        <div class="flex items-center justify-between pt-0.5 text-[11px]">
+                            <label class="flex items-center gap-1.5 text-slate-300 cursor-pointer">
+                                <input type="checkbox" id="toggle-part-colors" checked class="accent-emerald-400 w-3.5 h-3.5 rounded cursor-pointer">
+                                <span>Color-Code Parts</span>
+                            </label>
+                            <button onclick="toggleIsolatePart()" id="sidebar-isolate-btn" class="px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 text-slate-300 font-mono text-[10px] border border-white/10">
+                                Isolate: OFF
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Unified MOTION ("MOTO") ENGINE -->
                 <div>
                     <div class="flex items-center justify-between mb-2">
@@ -515,6 +608,16 @@ const state = {
     slicePos: 0.0,
     autoSliceWave: false,
     autoSliceDir: 1,
+
+    // Part Decomposition & 2D Net Unfolding
+    explodeAmount: 0.0,     // 0.0 -> 1.0 (Current animated value)
+    targetExplode: 0.0,     // 0.0 -> 1.0 (Target value for smooth spring easing)
+    unfold2DAmount: 0.0,    // 0.0 -> 1.0 (Current animated 2D net unfold value)
+    targetUnfold2D: 0.0,    // 0.0 -> 1.0 (Target value)
+    colorCodeParts: true,
+    selectedPartIdx: -1,    // Index of clicked part in active stage (-1 = none)
+    hoveredPartIdx: -1,     // Index of hovered part
+    isolateSelected: false, // Hide all other parts when true
 
     // Orbit Camera
     cameraYaw: 0.42,
@@ -887,6 +990,477 @@ function build4DGeometry(type) {
     }
 
     return { dim: 4, type, vertices, edges, faces, cells, statsText: `${vertices.length}V • ${edges.length}E • ${cellCount}C` };
+}
+
+// ============================================================================
+// 1B. PART DECOMPOSITION & TRUE HINGED 2D NET ENGINE (2D, 3D & 4D)
+// ============================================================================
+// Decomposes any 2D, 3D, or 4D geometry into individual inspectable 2D planar
+// parts (polygons/faces/sectors) with:
+//   - Assembled 2D/3D/4D coordinates
+//   - Exploded normal offset vectors (separating cells and faces)
+//   - True unfolded 2D Net target coordinates on a flat 2D layout!
+
+const PART_PALETTE = [
+    new THREE.Color(0x34d399), // Emerald
+    new THREE.Color(0x38bdf8), // Sky
+    new THREE.Color(0xe879f9), // Fuchsia
+    new THREE.Color(0xfbbf24), // Amber
+    new THREE.Color(0xf87171), // Coral
+    new THREE.Color(0xa78bfa), // Violet
+    new THREE.Color(0x2dd4bf), // Teal
+    new THREE.Color(0xfb923c), // Orange
+    new THREE.Color(0x60a5fa), // Blue
+    new THREE.Color(0xf472b6), // Pink
+    new THREE.Color(0xa3e635), // Lime
+    new THREE.Color(0xc084fc)  // Purple
+];
+
+const HIERARCHY_TEXT = {
+    '2d': {
+        square:   '1 Square (2D) = 4 Edges (1D) = 4 Vertices (0D)',
+        triangle: '1 Triangle (2D) = 3 Edges (1D) = 3 Vertices (0D)',
+        diamond:  '1 Diamond (2D) = 4 Edges (1D) = 4 Vertices (0D)',
+        pentagon: '1 Pentagon (2D) = 5 Edges (1D) = 5 Vertices (0D)',
+        hexagon:  '1 Hexagon (2D) = 6 Edges (1D) = 6 Vertices (0D)',
+        circle:   '1 Disk (2D) = 48 Arc Sectors = 1 Circumference (1D)'
+    },
+    '3d': {
+        cube:         '1 Cube (3D) = 6 Squares (2D) = 12 Edges (1D) = 8 Vertices (0D)',
+        tetrahedron:  '1 Tetrahedron (3D) = 4 Triangles (2D) = 6 Edges (1D) = 4 Vertices (0D)',
+        octahedron:   '1 Octahedron (3D) = 8 Triangles (2D) = 12 Edges (1D) = 6 Vertices (0D)',
+        dodecahedron: '1 Dodecahedron (3D) = 12 Pentagons (2D) = 30 Edges (1D) = 20 Vertices (0D)',
+        sphere:       '1 Sphere (3D) = 12 Globe Gores / Patches (2D) = 2-Sphere Surface'
+    },
+    '4d': {
+        tesseract:        '1 Tesseract (4D) = 8 Cubes (3D) = 48 Square Faces (2D) = 32 Edges = 16 Vertices',
+        pentachoron:      '1 5-Cell (4D) = 5 Tetrahedra (3D) = 20 Triangles (2D) = 10 Edges = 5 Vertices',
+        hexadecachoron:   '1 16-Cell (4D) = 16 Tetrahedra (3D) = 64 Triangles (2D) = 24 Edges = 8 Vertices',
+        icositetrachoron: '1 24-Cell (4D) = 24 Octahedra (3D) = 96 Triangles (2D) = 96 Edges = 24 Vertices',
+        hypersphere:      '1 3-Sphere (4D) = 9 Spherical Shells (3D) = 72 Toroidal Bands (2D)'
+    }
+};
+
+// Helper: rotate a 3D point around an axis passing through pivot by angle theta
+function rotatePointAroundAxis3D(pt, pivot, axis, theta) {
+    const v = pt.clone().sub(pivot);
+    v.applyAxisAngle(axis, theta);
+    return v.add(pivot);
+}
+
+// Helper: build flat 2D regular polygon vertices of given side length & sides centered at (cx, cy)
+function makeFlatPolygon2D(sides, sideLen, cx, cy, rotOffset = 0) {
+    const r = sideLen / (2 * Math.sin(Math.PI / sides));
+    const pts = [];
+    for (let i = 0; i < sides; i++) {
+        const a = rotOffset + (i / sides) * Math.PI * 2;
+        pts.push(new THREE.Vector3(cx + r * Math.cos(a), cy + r * Math.sin(a), 0.02));
+    }
+    return pts;
+}
+
+function buildPartsForGeometry(geomData) {
+    const dim = geomData.dim;
+    const type = geomData.type;
+    const parts = []; // Each part: { id, label, subLabel, cellIndex, faceIndex, localVertsND: [ [x,y,z,w]... ], explodeDirND: [x,y,z,w], netVerts3D: [Vector3...], color }
+
+    if (dim === 2) {
+        // Decompose 2D shape into triangular radial wedges (or edge segments) so user can inspect & explode 2D parts!
+        const n = geomData.vertices.length;
+        const cx = geomData.vertices.reduce((s, v) => s + v[0], 0) / n;
+        const cy = geomData.vertices.reduce((s, v) => s + v[1], 0) / n;
+        const step = type === 'circle' ? 3 : 1; // Group circle into 16 clean wedges
+        let pIdx = 0;
+        for (let i = 0; i < n; i += step) {
+            const vA = geomData.vertices[i];
+            const vB = geomData.vertices[(i + step) % n];
+            const midX = (cx + vA[0] + vB[0]) / 3;
+            const midY = (cy + vA[1] + vB[1]) / 3;
+            const len = Math.hypot(midX, midY) || 1;
+            const dir = [midX / len, midY / len, 0, 0];
+
+            // Flat 2D Net spreads wedges cleanly into a horizontal exploded strip
+            const stripX = (pIdx - (n / step - 1) * 0.5) * 0.72;
+            const netVerts = [
+                new THREE.Vector3(stripX, -0.35, 0.02),
+                new THREE.Vector3(stripX + 0.55, -0.35, 0.02),
+                new THREE.Vector3(stripX + 0.275, 0.45, 0.02)
+            ];
+
+            parts.push({
+                id: pIdx,
+                label: `2D Sector #${pIdx + 1} (Triangle Wedge)`,
+                subLabel: `2D Planar Element • 3 Vertices • 3 Edges`,
+                cellIndex: 0,
+                faceIndex: pIdx,
+                localVertsND: [[cx, cy, 0, 0], [...vA], [...vB]],
+                explodeDirND: dir,
+                netVerts3D: netVerts,
+                color: PART_PALETTE[pIdx % PART_PALETTE.length]
+            });
+            pIdx++;
+        }
+        return parts;
+    }
+
+    if (dim === 3) {
+        if (type === 'cube') {
+            // 6 Square faces with TRUE HINGED CROSS NET!
+            // Cross layout in XY plane (side length = 1.15):
+            // Center (Front +Z): (0, 0)
+            // Right (+X): (+s, 0), Left (-X): (-s, 0), Top (+Y): (0, +s), Bottom (-Y): (0, -s), Far Back (-Z): (0, -2s)
+            const s = 0.92;
+            const ns = 1.12;
+            const faceDefs = [
+                { name: 'Front Face (+Z)',  verts: [[-s,-s,s],[s,-s,s],[s,s,s],[-s,s,s]],   dir: [0,0,1,0],  netC: [0, 0] },
+                { name: 'Right Face (+X)',  verts: [[s,-s,s],[s,-s,-s],[s,s,-s],[s,s,s]],   dir: [1,0,0,0],  netC: [ns, 0] },
+                { name: 'Left Face (-X)',   verts: [[-s,-s,-s],[-s,-s,s],[-s,s,s],[-s,s,-s]],dir: [-1,0,0,0], netC: [-ns, 0] },
+                { name: 'Top Face (+Y)',    verts: [[-s,s,s],[s,s,s],[s,s,-s],[-s,s,-s]],   dir: [0,1,0,0],  netC: [0, ns] },
+                { name: 'Bottom Face (-Y)', verts: [[-s,-s,-s],[s,-s,-s],[s,-s,s],[-s,-s,s]],dir: [0,-1,0,0], netC: [0, -ns] },
+                { name: 'Back Face (-Z)',   verts: [[-s,-s,-s],[s,-s,-s],[s,s,-s],[-s,s,-s]],dir: [0,0,-1,0], netC: [0, -2*ns] }
+            ];
+            const hs = ns * 0.48;
+            faceDefs.forEach((f, idx) => {
+                const [cx, cy] = f.netC;
+                parts.push({
+                    id: idx,
+                    label: `Face #${idx + 1}: ${f.name} (2D Square)`,
+                    subLabel: `2D Planar Square • 4 Vertices • 4 Edges`,
+                    cellIndex: 0,
+                    faceIndex: idx,
+                    localVertsND: f.verts.map(v => [v[0], v[1], v[2], 0]),
+                    explodeDirND: f.dir,
+                    netVerts3D: [
+                        new THREE.Vector3(cx - hs, cy - hs + 0.35, 0.03),
+                        new THREE.Vector3(cx + hs, cy - hs + 0.35, 0.03),
+                        new THREE.Vector3(cx + hs, cy + hs + 0.35, 0.03),
+                        new THREE.Vector3(cx - hs, cy + hs + 0.35, 0.03)
+                    ],
+                    color: PART_PALETTE[idx % PART_PALETTE.length]
+                });
+            });
+            return parts;
+        }
+
+        if (type === 'tetrahedron') {
+            // 4 Equilateral Triangles unfolding into a large central triangle + 3 outer petal triangles!
+            const faceIndices = [[0,1,2], [0,1,3], [0,2,3], [1,2,3]];
+            const r = 0.72;
+            const h = r * 1.5;
+            const netCenters = [
+                { cx: 0, cy: 0, rot: Math.PI / 2 },
+                { cx: 0, cy: h * 0.67, rot: -Math.PI / 2 },
+                { cx: -r * 0.87, cy: -h * 0.33, rot: -Math.PI / 2 },
+                { cx: r * 0.87, cy: -h * 0.33, rot: -Math.PI / 2 }
+            ];
+            faceIndices.forEach((tri, idx) => {
+                const v0 = geomData.vertices[tri[0]], v1 = geomData.vertices[tri[1]], v2 = geomData.vertices[tri[2]];
+                const nx = (v0[0]+v1[0]+v2[0])/3, ny = (v0[1]+v1[1]+v2[1])/3, nz = (v0[2]+v1[2]+v2[2])/3;
+                const len = Math.hypot(nx, ny, nz) || 1;
+                const nc = netCenters[idx];
+                parts.push({
+                    id: idx,
+                    label: `Face #${idx + 1} (2D Equilateral Triangle)`,
+                    subLabel: `2D Planar Triangle • 3 Vertices • 3 Edges`,
+                    cellIndex: 0,
+                    faceIndex: idx,
+                    localVertsND: [[...v0], [...v1], [...v2]],
+                    explodeDirND: [nx/len, ny/len, nz/len, 0],
+                    netVerts3D: makeFlatPolygon2D(3, 1.22, nc.cx, nc.cy, nc.rot),
+                    color: PART_PALETTE[idx % PART_PALETTE.length]
+                });
+            });
+            return parts;
+        }
+
+        if (type === 'octahedron') {
+            // 8 Triangular faces arranged into a clean 2D parallelogram/flower net!
+            const octFaces = [
+                [0,2,4],[0,4,3],[0,3,5],[0,5,2],
+                [1,2,4],[1,4,3],[1,3,5],[1,5,2]
+            ];
+            octFaces.forEach((tri, idx) => {
+                const v0 = geomData.vertices[tri[0]], v1 = geomData.vertices[tri[1]], v2 = geomData.vertices[tri[2]];
+                const nx = (v0[0]+v1[0]+v2[0])/3, ny = (v0[1]+v1[1]+v2[1])/3, nz = (v0[2]+v1[2]+v2[2])/3;
+                const len = Math.hypot(nx, ny, nz) || 1;
+                const col = idx % 4;
+                const row = Math.floor(idx / 4);
+                const cx = (col - 1.5) * 0.92 + (row * 0.46);
+                const cy = (row - 0.5) * 0.85;
+                const rot = (idx % 2 === 0) ? Math.PI / 2 : -Math.PI / 2;
+                parts.push({
+                    id: idx,
+                    label: `Face #${idx + 1} (2D Triangle)`,
+                    subLabel: `2D Planar Triangle • 3 Vertices • 3 Edges`,
+                    cellIndex: 0,
+                    faceIndex: idx,
+                    localVertsND: [[...v0], [...v1], [...v2]],
+                    explodeDirND: [nx/len, ny/len, nz/len, 0],
+                    netVerts3D: makeFlatPolygon2D(3, 0.88, cx, cy, rot),
+                    color: PART_PALETTE[idx % PART_PALETTE.length]
+                });
+            });
+            return parts;
+        }
+
+        if (type === 'dodecahedron') {
+            // 12 Pentagonal faces (built from 3 triangles each in build3DGeometry -> 36 tris / 3 = 12 pentagons)
+            const numPentagons = Math.floor(geomData.faces.length / 3);
+            for (let p = 0; p < numPentagons; p++) {
+                const t0 = geomData.faces[p * 3];
+                const t1 = geomData.faces[p * 3 + 1];
+                const t2 = geomData.faces[p * 3 + 2];
+                // Outer 5 vertices of the pentagon fan [t0[0], t0[1], t0[2], t1[2], t2[2]]
+                const pentIdx = [t0[0], t0[1], t0[2], t1[2], t2[2]];
+                const pVerts = pentIdx.map(vi => [...geomData.vertices[vi]]);
+                const cx3 = pVerts.reduce((s, v) => s + v[0], 0) / 5;
+                const cy3 = pVerts.reduce((s, v) => s + v[1], 0) / 5;
+                const cz3 = pVerts.reduce((s, v) => s + v[2], 0) / 5;
+                const len = Math.hypot(cx3, cy3, cz3) || 1;
+
+                // Two flower rings of 6 pentagons in 2D net
+                const ring = p < 6 ? 0 : 1;
+                const k = p % 6;
+                const angle = (k / 6) * Math.PI * 2;
+                const rad = ring === 0 ? 0.78 : 1.72;
+                const ncx = Math.cos(angle) * rad;
+                const ncy = Math.sin(angle) * rad;
+
+                parts.push({
+                    id: p,
+                    label: `Face #${p + 1} (2D Regular Pentagon)`,
+                    subLabel: `2D Planar Pentagon • 5 Vertices • 5 Edges`,
+                    cellIndex: 0,
+                    faceIndex: p,
+                    localVertsND: pVerts,
+                    explodeDirND: [cx3/len, cy3/len, cz3/len, 0],
+                    netVerts3D: makeFlatPolygon2D(5, 0.54, ncx, ncy, angle),
+                    color: PART_PALETTE[p % PART_PALETTE.length]
+                });
+            }
+            return parts;
+        }
+
+        if (type === 'sphere') {
+            // 12 Orange-Peel Globe Gores (longitude strips) unfolding flat side-by-side!
+            const rings = 12, segs = 20;
+            const gores = 10;
+            for (let g = 0; g < gores; g++) {
+                const j0 = g * 2;
+                const j1 = (j0 + 2) % segs;
+                const midPhi = ((j0 + 1) / segs) * Math.PI * 2;
+                const dir = [Math.cos(midPhi), 0, Math.sin(midPhi), 0];
+                // Build representative quad strip from top to bottom of gore
+                const iTop = 2, iBot = rings - 2;
+                const v0 = geomData.vertices[iTop * segs + j0];
+                const v1 = geomData.vertices[iTop * segs + j1];
+                const v2 = geomData.vertices[iBot * segs + j1];
+                const v3 = geomData.vertices[iBot * segs + j0];
+
+                const gx = (g - (gores - 1) * 0.5) * 0.44;
+                parts.push({
+                    id: g,
+                    label: `Globe Gore #${g + 1} (2D Map Projection Strip)`,
+                    subLabel: `2D Unwrapped Spherical Patch • 36° Longitude Band`,
+                    cellIndex: 0,
+                    faceIndex: g,
+                    localVertsND: [[...v0], [...v1], [...v2], [...v3]],
+                    explodeDirND: dir,
+                    netVerts3D: [
+                        new THREE.Vector3(gx - 0.16, -1.05, 0.02),
+                        new THREE.Vector3(gx + 0.16, -1.05, 0.02),
+                        new THREE.Vector3(gx + 0.16,  1.05, 0.02),
+                        new THREE.Vector3(gx - 0.16,  1.05, 0.02)
+                    ],
+                    color: PART_PALETTE[g % PART_PALETTE.length]
+                });
+            }
+            return parts;
+        }
+    }
+
+    if (dim === 4) {
+        if (type === 'tesseract') {
+            // 8 Cubic Cells -> Each Cube has 6 Square Faces = 48 Individual 2D Squares!
+            // Stage 1 (Explode): Separates all 8 3D Cubes along their 4D cell axis (±X, ±Y, ±Z, ±W) AND slightly separates faces.
+            // Stage 2 (Unfold to 2D Net): Unfolds each of the 8 cubes into its 6-square 2D cross net, arranged in a clean 4x2 architectural grid!
+            const cellNames = [
+                'Cell 1 (-X Cube)', 'Cell 2 (+X Cube)',
+                'Cell 3 (-Y Cube)', 'Cell 4 (+Y Cube)',
+                'Cell 5 (-Z Cube)', 'Cell 6 (+Z Cube)',
+                'Cell 7 (-W Inner Cube)', 'Cell 8 (+W Outer Cube)'
+            ];
+            let partIdx = 0;
+            geomData.cells.forEach((cellVerts, cIdx) => {
+                // Find cell center in 4D for outward explosion direction
+                const cCenter = [0, 0, 0, 0];
+                cellVerts.forEach(vi => {
+                    for (let a = 0; a < 4; a++) cCenter[a] += geomData.vertices[vi][a] / 8;
+                });
+                const cLen = Math.hypot(...cCenter) || 1;
+                const cellDir = cCenter.map(v => v / cLen);
+
+                // Extract the 6 square faces belonging to this 3D cube cell
+                const fixedAxis = Math.floor(cIdx / 2);
+                const freeAxes = [0, 1, 2, 3].filter(a => a !== fixedAxis);
+                const cellFaces = [];
+                freeAxes.forEach(fAxis => {
+                    [-1, 1].forEach(fSign => {
+                        const quad = cellVerts.filter(vi => Math.sign(geomData.vertices[vi][fAxis]) === fSign);
+                        if (quad.length === 4) {
+                            // Order quad cyclically [00, 10, 11, 01]
+                            const other2 = freeAxes.filter(a => a !== fAxis);
+                            quad.sort((a, b) => {
+                                const va = geomData.vertices[a], vb = geomData.vertices[b];
+                                const angA = Math.atan2(va[other2[1]], va[other2[0]]);
+                                const angB = Math.atan2(vb[other2[1]], vb[other2[0]]);
+                                return angA - angB;
+                            });
+                            cellFaces.push(quad);
+                        }
+                    });
+                });
+
+                // 2D Net Grid position for this Cube's 6-square cross
+                const gridCol = cIdx % 4;
+                const gridRow = Math.floor(cIdx / 4);
+                const baseNetX = (gridCol - 1.5) * 1.38;
+                const baseNetY = (0.5 - gridRow) * 1.72;
+                const crossOffsets = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [0, -2]];
+                const sqSize = 0.36;
+
+                cellFaces.forEach((quad, fIdx) => {
+                    const fVertsND = quad.map(vi => [...geomData.vertices[vi]]);
+                    const fCenter = [0, 0, 0, 0];
+                    fVertsND.forEach(v => { for (let a = 0; a < 4; a++) fCenter[a] += v[a] / 4; });
+                    // Combined explosion vector: strong 4D cell separation + subtle face separation
+                    const dir = [
+                        cellDir[0] * 1.15 + (fCenter[0] - cCenter[0]) * 0.45,
+                        cellDir[1] * 1.15 + (fCenter[1] - cCenter[1]) * 0.45,
+                        cellDir[2] * 1.15 + (fCenter[2] - cCenter[2]) * 0.45,
+                        cellDir[3] * 1.15 + (fCenter[3] - cCenter[3]) * 0.45
+                    ];
+
+                    const [ox, oy] = crossOffsets[fIdx % 6];
+                    const ncx = baseNetX + ox * sqSize;
+                    const ncy = baseNetY + oy * sqSize;
+                    const hs = sqSize * 0.46;
+
+                    parts.push({
+                        id: partIdx++,
+                        label: `${cellNames[cIdx]} → Face #${fIdx + 1} (2D Square)`,
+                        subLabel: `4D Cell ${cIdx + 1}/8 • 2D Planar Square • 4 Vertices`,
+                        cellIndex: cIdx,
+                        faceIndex: fIdx,
+                        localVertsND: fVertsND,
+                        explodeDirND: dir,
+                        netVerts3D: [
+                            new THREE.Vector3(ncx - hs, ncy - hs, 0.02),
+                            new THREE.Vector3(ncx + hs, ncy - hs, 0.02),
+                            new THREE.Vector3(ncx + hs, ncy + hs, 0.02),
+                            new THREE.Vector3(ncx - hs, ncy + hs, 0.02)
+                        ],
+                        color: PART_PALETTE[cIdx % PART_PALETTE.length]
+                    });
+                });
+            });
+            return parts;
+        }
+
+        if (type === 'pentachoron' || type === 'hexadecachoron' || type === 'icositetrachoron') {
+            // Decompose every 3D Cell (Tetrahedron or Octahedron) into its individual 2D Triangular Faces!
+            let partIdx = 0;
+            const cellTypeName = type === 'icositetrachoron' ? '3D Octahedron' : '3D Tetrahedron';
+            geomData.cells.forEach((cellVerts, cIdx) => {
+                const cCenter = [0, 0, 0, 0];
+                cellVerts.forEach(vi => {
+                    for (let a = 0; a < 4; a++) cCenter[a] += geomData.vertices[vi][a] / cellVerts.length;
+                });
+                const cLen = Math.hypot(...cCenter) || 1;
+                const cellDir = cCenter.map(v => v / cLen);
+
+                // Find all triangular faces belonging to this cell
+                const cellSet = new Set(cellVerts);
+                const cellTris = geomData.faces.filter(tri => cellSet.has(tri[0]) && cellSet.has(tri[1]) && cellSet.has(tri[2]));
+
+                // Arrange cell's 2D triangles in a compact cluster on the 2D Net plane
+                const cols = type === 'pentachoron' ? 5 : type === 'hexadecachoron' ? 4 : 6;
+                const gCol = cIdx % cols;
+                const gRow = Math.floor(cIdx / cols);
+                const baseNetX = (gCol - (cols - 1) * 0.5) * (type === 'pentachoron' ? 1.05 : 0.92);
+                const baseNetY = ((Math.ceil(geomData.cells.length / cols) - 1) * 0.5 - gRow) * 0.92;
+
+                cellTris.forEach((tri, fIdx) => {
+                    const fVertsND = tri.map(vi => [...geomData.vertices[vi]]);
+                    const fCenter = [0, 0, 0, 0];
+                    fVertsND.forEach(v => { for (let a = 0; a < 4; a++) fCenter[a] += v[a] / 3; });
+                    const dir = [
+                        cellDir[0] * 1.15 + (fCenter[0] - cCenter[0]) * 0.4,
+                        cellDir[1] * 1.15 + (fCenter[1] - cCenter[1]) * 0.4,
+                        cellDir[2] * 1.15 + (fCenter[2] - cCenter[2]) * 0.4,
+                        cellDir[3] * 1.15 + (fCenter[3] - cCenter[3]) * 0.4
+                    ];
+
+                    const subAngle = (fIdx / cellTris.length) * Math.PI * 2;
+                    const subR = 0.24;
+                    const ncx = baseNetX + Math.cos(subAngle) * subR;
+                    const ncy = baseNetY + Math.sin(subAngle) * subR;
+
+                    parts.push({
+                        id: partIdx++,
+                        label: `Cell #${cIdx + 1} (${cellTypeName}) → Face #${fIdx + 1} (2D Triangle)`,
+                        subLabel: `4D Cell ${cIdx + 1}/${geomData.cells.length} • 2D Triangle • 3 Vertices`,
+                        cellIndex: cIdx,
+                        faceIndex: fIdx,
+                        localVertsND: fVertsND,
+                        explodeDirND: dir,
+                        netVerts3D: makeFlatPolygon2D(3, 0.34, ncx, ncy, subAngle),
+                        color: PART_PALETTE[cIdx % PART_PALETTE.length]
+                    });
+                });
+            });
+            return parts;
+        }
+
+        if (type === 'hypersphere') {
+            // Decompose 3-Sphere into 9 W-latitude 3D spherical shells -> 36 2D Toroidal Ribbon Patches!
+            const r = 1.22, nW = 9, nTheta = 12, nPhi = 8;
+            let partIdx = 0;
+            for (let wi = 0; wi < nW; wi++) {
+                const psi = ((wi + 0.5) / nW) * Math.PI;
+                const wVal = Math.cos(psi);
+                for (let pi = 0; pi < nPhi - 1; pi += 2) {
+                    const ringBase = wi * nPhi * nTheta;
+                    const v0 = geomData.vertices[ringBase + pi * nTheta + 0];
+                    const v1 = geomData.vertices[ringBase + pi * nTheta + 4];
+                    const v2 = geomData.vertices[ringBase + (pi + 1) * nTheta + 4];
+                    const v3 = geomData.vertices[ringBase + (pi + 1) * nTheta + 0];
+
+                    const ncx = (wi - 4) * 0.56;
+                    const ncy = (pi - 3) * 0.34;
+                    parts.push({
+                        id: partIdx++,
+                        label: `W-Shell #${wi + 1} (3D Sphere) → Band #${Math.floor(pi/2) + 1} (2D Patch)`,
+                        subLabel: `4D W-Slice Layer ${wi + 1}/9 • 2D Unwrapped Surface Patch`,
+                        cellIndex: wi,
+                        faceIndex: pi,
+                        localVertsND: [[...v0], [...v1], [...v2], [...v3]],
+                        explodeDirND: [0, (pi - 3) * 0.25, 0, wVal * 1.35],
+                        netVerts3D: [
+                            new THREE.Vector3(ncx - 0.22, ncy - 0.22, 0.02),
+                            new THREE.Vector3(ncx + 0.22, ncy - 0.22, 0.02),
+                            new THREE.Vector3(ncx + 0.22, ncy + 0.22, 0.02),
+                            new THREE.Vector3(ncx - 0.22, ncy + 0.22, 0.02)
+                        ],
+                        color: PART_PALETTE[wi % PART_PALETTE.length]
+                    });
+                }
+            }
+            return parts;
+        }
+    }
+
+    return parts;
 }
 
 // ============================================================================
@@ -1313,7 +1887,32 @@ function createDimensionalStage() {
     );
     group.add(sliceWire);
 
-    return { group, easelMesh, edgeLines, faceMesh, nodes, shadowLines, sliceSolid, sliceWire };
+    // Part Decomposition & 2D Net Mesh + Crisp Part Outlines (for interactive inspection!)
+    const partsFillMat = new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.24,
+        metalness: 0.12,
+        transparent: true,
+        opacity: 0.58,
+        side: THREE.DoubleSide,
+        depthWrite: false
+    });
+    const partsFillMesh = new THREE.Mesh(new THREE.BufferGeometry(), partsFillMat);
+    group.add(partsFillMesh);
+
+    const partsEdgeMat = new THREE.LineBasicMaterial({
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.96
+    });
+    const partsEdgeLines = new THREE.LineSegments(new THREE.BufferGeometry(), partsEdgeMat);
+    group.add(partsEdgeLines);
+
+    return {
+        group, easelMesh, edgeLines, faceMesh, nodes, shadowLines, sliceSolid, sliceWire,
+        partsFillMesh, partsEdgeLines,
+        renderedPartTris: [] // Stores screen/3D raycast hit triangles for clicking parts!
+    };
 }
 
 const stagePrimary = createDimensionalStage();
@@ -1323,17 +1922,29 @@ const stageCompare4D = createDimensionalStage();
 
 const dummyObj = new THREE.Object3D();
 
-// Cache built geometries
+// Cache built geometries & decomposed parts
 let geomCache = {
     '2d': build2DGeometry(state.shape2D),
     '3d': build3DGeometry(state.shape3D),
     '4d': build4DGeometry(state.shape4D)
 };
 
+let partsCache = {
+    '2d': buildPartsForGeometry(geomCache['2d']),
+    '3d': buildPartsForGeometry(geomCache['3d']),
+    '4d': buildPartsForGeometry(geomCache['4d'])
+};
+
 function rebuildGeometries() {
     geomCache['2d'] = build2DGeometry(state.shape2D);
     geomCache['3d'] = build3DGeometry(state.shape3D);
     geomCache['4d'] = build4DGeometry(state.shape4D);
+
+    partsCache['2d'] = buildPartsForGeometry(geomCache['2d']);
+    partsCache['3d'] = buildPartsForGeometry(geomCache['3d']);
+    partsCache['4d'] = buildPartsForGeometry(geomCache['4d']);
+
+    clearSelectedPart();
     updateStatsUI();
 }
 
@@ -1341,20 +1952,25 @@ function rebuildGeometries() {
 // 4. RENDERING A STAGE FOR A SPECIFIC DIMENSION (2D, 3D, OR 4D)
 // ============================================================================
 
-function updateStageGeometry(stage, geomData, radAngles) {
+function updateStageGeometry(stage, geomData, partsList, radAngles, isInteractivePrimary) {
     stage.group.visible = true;
     const dim = geomData.dim;
 
-    // Show drafting easel only for 2D mode
-    stage.easelMesh.visible = (dim === 2);
+    const explode = state.explodeAmount;
+    const unfold = state.unfold2DAmount;
+    const isDecomposed = explode > 0.005 || unfold > 0.005 || state.selectedPartIdx >= 0;
+
+    // Show drafting easel for 2D mode OR whenever 2D Net Unfold is active!
+    stage.easelMesh.visible = (dim === 2) || (unfold > 0.35);
 
     const rotated = geomData.vertices.map(v => rotateND(v, radAngles, dim));
     const projected = rotated.map(v4 => projectToStudio3D(v4, dim, state.projection, state.wDistance));
     const colors = rotated.map(v4 => getVertexColor(v4, dim, new THREE.Color()));
 
-    // 1) Update Vertices
+    // 1) Update Base Vertices (fade out when decomposed into separate parts)
     const vCount = Math.min(rotated.length, 300);
     stage.nodes.count = vCount;
+    const showBaseNodes = state.showWireframe && unfold < 0.75 && !state.isolateSelected;
     for (let i = 0; i < vCount; i++) {
         const p = projected[i];
         let scale = 1.0;
@@ -1363,8 +1979,9 @@ function updateStageGeometry(stage, geomData, radAngles) {
         } else if (dim === 2) {
             scale = 1.1;
         }
+        scale *= (1.0 - unfold * 0.85);
         dummyObj.position.copy(p);
-        dummyObj.scale.setScalar(state.showWireframe ? scale : 0.0001);
+        dummyObj.scale.setScalar(showBaseNodes ? scale : 0.0001);
         dummyObj.updateMatrix();
         stage.nodes.setMatrixAt(i, dummyObj.matrix);
         stage.nodes.setColorAt(i, colors[i]);
@@ -1372,11 +1989,11 @@ function updateStageGeometry(stage, geomData, radAngles) {
     stage.nodes.instanceMatrix.needsUpdate = true;
     if (stage.nodes.instanceColor) stage.nodes.instanceColor.needsUpdate = true;
 
-    // 2) Update Edges & Floor Shadow Projection
-    stage.edgeLines.visible = state.showWireframe;
-    stage.shadowLines.visible = state.showShadows && state.showWireframe;
+    // 2) Update Base Wireframe & Floor Shadow Projection
+    stage.edgeLines.visible = state.showWireframe && !isDecomposed;
+    stage.shadowLines.visible = state.showShadows && state.showWireframe && !isDecomposed;
 
-    if (state.showWireframe) {
+    if (stage.edgeLines.visible || stage.shadowLines.visible) {
         const eCount = geomData.edges.length;
         const edgePos = new Float32Array(eCount * 6);
         const edgeCol = new Float32Array(eCount * 6);
@@ -1400,7 +2017,6 @@ function updateStageGeometry(stage, geomData, radAngles) {
             edgeCol[idx] = cA.r * bright; edgeCol[idx+1] = cA.g * bright; edgeCol[idx+2] = cA.b * bright;
             edgeCol[idx+3] = cB.r * bright; edgeCol[idx+4] = cB.g * bright; edgeCol[idx+5] = cB.b * bright;
 
-            // Perspective Floor Shadow (projected from overhead key light onto FLOOR_Y)
             const lightY = 7.5;
             const tA = (lightY - FLOOR_Y) / Math.max(1.5, lightY - pA.y);
             const tB = (lightY - FLOOR_Y) / Math.max(1.5, lightY - pB.y);
@@ -1422,8 +2038,8 @@ function updateStageGeometry(stage, geomData, radAngles) {
         }
     }
 
-    // 3) Update Translucent Shaded Faces
-    stage.faceMesh.visible = state.showFaces && geomData.faces.length > 0 && !(state.sliceMode && dim === 4);
+    // 3) Update Base Translucent Shaded Faces (hidden when part decomposition renders individual parts)
+    stage.faceMesh.visible = state.showFaces && !isDecomposed && geomData.faces.length > 0 && !(state.sliceMode && dim === 4);
     if (stage.faceMesh.visible) {
         const fCount = geomData.faces.length;
         const facePos = new Float32Array(fCount * 9);
@@ -1447,18 +2063,122 @@ function updateStageGeometry(stage, geomData, radAngles) {
         stage.faceMesh.material.opacity = dim === 2 ? 0.18 : dim === 3 ? 0.22 : 0.11;
     }
 
-    // 4) Update Cross-Section Slicer
-    stage.sliceSolid.visible = state.sliceMode;
-    stage.sliceWire.visible = state.sliceMode;
-    if (state.sliceMode) {
-        const sliceData = computeSliceArtifact(rotated, geomData, state.slicePos);
-        stage.sliceSolid.geometry.dispose();
-        stage.sliceSolid.geometry = sliceData.solidGeo;
-        stage.sliceWire.geometry.dispose();
-        stage.sliceWire.geometry = sliceData.wireGeo;
+    // 4) Update Interactive Decomposed Parts & 2D Unfolded Net
+    stage.partsFillMesh.visible = isDecomposed && partsList.length > 0;
+    stage.partsEdgeLines.visible = isDecomposed && partsList.length > 0;
+    if (isInteractivePrimary) stage.renderedPartTris = [];
 
-        if (!state.compareMode && dim === state.dimMode[0] * 1) {
-            document.getElementById('slice-shape-tag').textContent = sliceData.label;
+    if (isDecomposed && partsList.length > 0) {
+        const fillPositions = [];
+        const fillColors = [];
+        const edgePositions = [];
+        const edgeColors = [];
+        const shadPositions = [];
+
+        const explodeDist = explode * (dim === 4 ? 0.95 : 0.85);
+        const smoothUnfold = unfold * unfold * (3 - 2 * unfold); // Smoothstep easing
+
+        partsList.forEach((part, pIdx) => {
+            const isSelected = isInteractivePrimary && (state.selectedPartIdx === pIdx);
+            const isHovered = isInteractivePrimary && (state.hoveredPartIdx === pIdx);
+
+            // If Isolate Mode is ON, skip non-selected parts
+            if (isInteractivePrimary && state.isolateSelected && state.selectedPartIdx >= 0 && !isSelected) {
+                return;
+            }
+
+            // Compute exploded 3D projected polygon vertices
+            const rotatedExpVerts3D = part.localVertsND.map(vND => {
+                const shiftedND = [
+                    vND[0] + part.explodeDirND[0] * explodeDist,
+                    vND[1] + part.explodeDirND[1] * explodeDist,
+                    vND[2] + part.explodeDirND[2] * explodeDist,
+                    vND[3] + part.explodeDirND[3] * explodeDist
+                ];
+                const rotND = rotateND(shiftedND, radAngles, dim);
+                return projectToStudio3D(rotND, dim, state.projection, state.wDistance);
+            });
+
+            // Blend smoothly between Exploded 3D/4D state and Flat 2D Net state!
+            const finalVerts3D = rotatedExpVerts3D.map((vExp, vIdx) => {
+                const vNet = part.netVerts3D[vIdx % part.netVerts3D.length];
+                // Add a gentle arc lift during mid-unfold so faces hinge cleanly without clipping
+                const arcLift = Math.sin(smoothUnfold * Math.PI) * 0.25;
+                const targetNet = new THREE.Vector3(vNet.x, vNet.y + 0.15, vNet.z + arcLift);
+                return vExp.clone().lerp(targetNet, smoothUnfold);
+            });
+
+            // Choose part color
+            const baseCol = state.colorCodeParts ? part.color : new THREE.Color(0x38bdf8);
+            const col = baseCol.clone();
+            if (isSelected) {
+                col.setHex(0xfbbf24); // Bright Gold highlight for selected part
+            } else if (isHovered) {
+                col.lerp(new THREE.Color(0xffffff), 0.45);
+            } else if (isInteractivePrimary && state.selectedPartIdx >= 0) {
+                col.multiplyScalar(0.45); // Dim unselected parts when one is inspected
+            }
+
+            const edgeCol = col.clone().lerp(new THREE.Color(0xffffff), isSelected ? 0.6 : 0.35);
+
+            // Triangulate polygon fan [0, k, k+1] for shaded face + raycast hit testing
+            for (let k = 1; k < finalVerts3D.length - 1; k++) {
+                const a = finalVerts3D[0], b = finalVerts3D[k], c = finalVerts3D[k + 1];
+                fillPositions.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
+                fillColors.push(col.r, col.g, col.b, col.r, col.g, col.b, col.r, col.g, col.b);
+
+                if (isInteractivePrimary) {
+                    stage.renderedPartTris.push({ partIdx: pIdx, a: a.clone(), b: b.clone(), c: c.clone() });
+                }
+            }
+
+            // Perimeter edges & floor shadow for each separated part
+            for (let k = 0; k < finalVerts3D.length; k++) {
+                const pA = finalVerts3D[k];
+                const pB = finalVerts3D[(k + 1) % finalVerts3D.length];
+                edgePositions.push(pA.x, pA.y, pA.z, pB.x, pB.y, pB.z);
+                edgeColors.push(edgeCol.r, edgeCol.g, edgeCol.b, edgeCol.r, edgeCol.g, edgeCol.b);
+
+                if (state.showShadows) {
+                    const lightY = 7.5;
+                    const tA = (lightY - FLOOR_Y) / Math.max(1.5, lightY - pA.y);
+                    const tB = (lightY - FLOOR_Y) / Math.max(1.5, lightY - pB.y);
+                    shadPositions.push(
+                        pA.x * tA * 0.85, FLOOR_Y + 0.012, pA.z * tA * 0.85,
+                        pB.x * tB * 0.85, FLOOR_Y + 0.012, pB.z * tB * 0.85
+                    );
+                }
+            }
+        });
+
+        stage.partsFillMesh.geometry.setAttribute('position', new THREE.Float32BufferAttribute(fillPositions, 3));
+        stage.partsFillMesh.geometry.setAttribute('color', new THREE.Float32BufferAttribute(fillColors, 3));
+        stage.partsFillMesh.geometry.computeVertexNormals();
+        stage.partsFillMesh.material.opacity = state.showFaces ? (unfold > 0.5 ? 0.68 : 0.48) : 0.08;
+
+        stage.partsEdgeLines.geometry.setAttribute('position', new THREE.Float32BufferAttribute(edgePositions, 3));
+        stage.partsEdgeLines.geometry.setAttribute('color', new THREE.Float32BufferAttribute(edgeColors, 3));
+
+        if (state.showShadows) {
+            stage.shadowLines.visible = true;
+            stage.shadowLines.geometry.setAttribute('position', new THREE.Float32BufferAttribute(shadPositions, 3));
+        }
+    }
+
+    // 5) Update Cross-Section Slicer
+    stage.sliceSolid.visible = state.sliceMode;
+    stage.sliceWire.visible = state.sliceMode && state.showWireframe;
+
+    if (state.sliceMode) {
+        if (stage.sliceSolid.geometry) stage.sliceSolid.geometry.dispose();
+        if (stage.sliceWire.geometry) stage.sliceWire.geometry.dispose();
+
+        const sliceRes = computeSliceArtifact(rotated, geomData, state.slicePos);
+        stage.sliceSolid.geometry = sliceRes.solidGeo;
+        stage.sliceWire.geometry = sliceRes.wireGeo;
+
+        if (isInteractivePrimary) {
+            document.getElementById('slice-shape-tag').textContent = sliceRes.label;
         }
     }
 }
@@ -1471,109 +2191,92 @@ function hideAllStages() {
 }
 
 // ============================================================================
-// 5. UNIFIED MOTION ("MOTO") ENGINE & UI CONTROLLERS
+// 5. UI SYNCHRONIZATION, DIMENSION SWITCHING & COMPARE MODE
 // ============================================================================
 
 function setDimensionMode(mode) {
+    state.compareMode = false;
     state.dimMode = mode;
-    if (state.compareMode) {
-        state.compareMode = false;
-        document.getElementById('compare-overlay').classList.add('hidden');
-        document.getElementById('compare-mode-btn').classList.remove('bg-cyan-500/25', 'border-cyan-400/50', 'text-white');
-    }
-
-    // Update top buttons
-    ['2d', '3d', '4d'].forEach(d => {
-        const btn = document.getElementById(`dim-btn-${d}`);
-        btn.className = (d === mode)
-            ? 'dim-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all bg-white/15 text-white shadow-sm'
-            : 'dim-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all text-slate-300 hover:text-white hover:bg-white/5';
-    });
-
-    // Adapt camera angle gracefully for 2D vs 3D/4D
-    if (mode === '2d') {
-        state.cameraYaw = 0.0;
-        state.cameraPitch = 0.12;
-        state.cameraZoom = 5.0;
-    } else if (state.cameraYaw === 0.0) {
-        state.cameraYaw = 0.42;
-        state.cameraPitch = 0.34;
-        state.cameraZoom = 5.8;
-    }
-
+    clearSelectedPart();
     syncDimensionUI();
     renderShapeGrid();
-    updateStatsUI();
     updateIntuitionCard();
+    updateStatsUI();
 }
 
 function toggleCompareMode() {
     state.compareMode = !state.compareMode;
-    const btn = document.getElementById('compare-mode-btn');
-    const overlay = document.getElementById('compare-overlay');
-    const leftHud = document.getElementById('left-hud-column');
-
-    if (state.compareMode) {
-        btn.classList.add('bg-cyan-500/25', 'border-cyan-400/50', 'text-white');
-        overlay.classList.remove('hidden');
-        document.querySelectorAll('.dim-btn').forEach(b => b.className = 'dim-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all text-slate-300 hover:text-white hover:bg-white/5');
-        // Apply current compare family
-        applyCompareFamily(state.compareFamily);
-        // Hide intuition card in compare mode so all 3 viewports are unobstructed
-        document.getElementById('intuition-card').classList.add('hidden');
-    } else {
-        btn.classList.remove('bg-cyan-500/25', 'border-cyan-400/50', 'text-white');
-        overlay.classList.add('hidden');
-        document.getElementById('intuition-card').classList.remove('hidden');
-        setDimensionMode(state.dimMode);
-        return;
-    }
-
+    clearSelectedPart();
     syncDimensionUI();
     renderShapeGrid();
     updateStatsUI();
 }
 
-function applyCompareFamily(famKey) {
-    state.compareFamily = famKey;
-    const fam = COMPARE_FAMILIES[famKey];
-    if (!fam) return;
-    state.shape2D = fam.d2;
-    state.shape3D = fam.d3;
-    state.shape4D = fam.d4;
-    rebuildGeometries();
-    renderShapeGrid();
-}
-
 function syncDimensionUI() {
-    const is2D = !state.compareMode && state.dimMode === '2d';
-    const is3D = !state.compareMode && state.dimMode === '3d';
-    const is4D = state.compareMode || state.dimMode === '4d';
-
-    // Show/hide 4D plane sliders & W-legend
-    document.getElementById('section-4d-planes').classList.toggle('hidden', !is4D);
-    document.getElementById('w-legend-card').classList.toggle('hidden', !is4D);
-
-    // Show/hide 3D XZ/YZ sliders when in pure 2D mode
-    document.getElementById('row-plane-xz').classList.toggle('hidden', is2D);
-    document.getElementById('row-plane-yz').classList.toggle('hidden', is2D);
-
-    // Update Slicer Panel Labels for 2D / 3D / 4D / Compare
+    const cmpBtn = document.getElementById('compare-mode-btn');
+    const cmpOverlay = document.getElementById('compare-overlay');
+    const sliceBanner = document.getElementById('slice-hud-banner');
+    const wLegend = document.getElementById('w-legend-card');
+    const sec4D = document.getElementById('section-4d-planes');
+    const rowXZ = document.getElementById('row-plane-xz');
+    const rowYZ = document.getElementById('row-plane-yz');
     const slicerTitle = document.getElementById('slicer-panel-title');
+    const slicerDesc = document.getElementById('slicer-panel-desc');
+
+    document.querySelectorAll('.dim-btn').forEach(b => {
+        b.classList.remove('bg-white/15', 'text-white', 'shadow-sm');
+        b.classList.add('text-slate-300');
+    });
+
     if (state.compareMode) {
+        cmpBtn.classList.add('bg-cyan-500/25', 'border-cyan-400/50', 'text-white');
+        cmpOverlay.classList.remove('hidden');
+        sliceBanner.classList.add('hidden');
+        wLegend.classList.remove('hidden');
+        sec4D.classList.remove('opacity-40', 'pointer-events-none');
+        rowXZ.classList.remove('hidden');
+        rowYZ.classList.remove('hidden');
         slicerTitle.textContent = 'Synchronized Cross-Section Slicer';
-    } else if (is2D) {
-        slicerTitle.textContent = '1D Line Slicer (Y = y₀)';
-    } else if (is3D) {
-        slicerTitle.textContent = '2D Plane Slicer (Y = y₀)';
+        slicerDesc.textContent = 'Slices 2D (1D line), 3D (2D polygon), and 4D (3D solid) simultaneously across all three panels.';
     } else {
-        slicerTitle.textContent = '3D Hyperplane Slicer (W = w₀)';
+        cmpBtn.classList.remove('bg-cyan-500/25', 'border-cyan-400/50', 'text-white');
+        cmpOverlay.classList.add('hidden');
+        if (state.sliceMode) sliceBanner.classList.remove('hidden');
+        else sliceBanner.classList.add('hidden');
+
+        const activeDimBtn = document.getElementById(`dim-btn-${state.dimMode}`);
+        if (activeDimBtn) {
+            activeDimBtn.classList.remove('text-slate-300');
+            activeDimBtn.classList.add('bg-white/15', 'text-white', 'shadow-sm');
+        }
+
+        if (state.dimMode === '2d') {
+            wLegend.classList.add('hidden');
+            sec4D.classList.add('opacity-40', 'pointer-events-none');
+            rowXZ.classList.add('hidden');
+            rowYZ.classList.add('hidden');
+            slicerTitle.textContent = '1D Line Slicer (Y = y₀)';
+            slicerDesc.textContent = 'Passes a 1D horizontal slice line across the 2D drafting shape to produce a 1D segment.';
+        } else if (state.dimMode === '3d') {
+            wLegend.classList.add('hidden');
+            sec4D.classList.add('opacity-40', 'pointer-events-none');
+            rowXZ.classList.remove('hidden');
+            rowYZ.classList.remove('hidden');
+            slicerTitle.textContent = '2D Polygon Slicer (Y = y₀)';
+            slicerDesc.textContent = 'Cuts the 3D polyhedron with a horizontal plane to reveal its 2D cross-sectional polygon.';
+        } else {
+            wLegend.classList.remove('hidden');
+            sec4D.classList.remove('opacity-40', 'pointer-events-none');
+            rowXZ.classList.remove('hidden');
+            rowYZ.classList.remove('hidden');
+            slicerTitle.textContent = '3D Hyperplane Slicer (W = w₀)';
+            slicerDesc.textContent = 'Intersects a 3D hyperplane through 4D space to reveal a 3D solid cross-section.';
+        }
     }
 
-    // Update compare mode slice badges
-    ['cmp-2d-slice', 'cmp-3d-slice', 'cmp-4d-slice'].forEach(id => {
-        document.getElementById(id).classList.toggle('hidden', !state.sliceMode);
-    });
+    document.getElementById('cmp-2d-slice').classList.toggle('hidden', !state.sliceMode);
+    document.getElementById('cmp-3d-slice').classList.toggle('hidden', !state.sliceMode);
+    document.getElementById('cmp-4d-slice').classList.toggle('hidden', !state.sliceMode);
 }
 
 function renderShapeGrid() {
@@ -1582,7 +2285,7 @@ function renderShapeGrid() {
     grid.innerHTML = '';
 
     if (state.compareMode) {
-        label.textContent = 'Analogous Family';
+        label.textContent = 'Compare Family';
         Object.entries(COMPARE_FAMILIES).forEach(([key, fam]) => {
             const active = state.compareFamily === key;
             const btn = document.createElement('button');
@@ -1590,7 +2293,14 @@ function renderShapeGrid() {
                 ? 'px-2.5 py-2 rounded-xl text-left text-xs font-medium bg-cyan-500/20 border border-cyan-400/40 text-white transition-all'
                 : 'px-2.5 py-2 rounded-xl text-left text-xs font-medium bg-white/5 border border-white/5 text-slate-300 hover:bg-white/10 transition-all';
             btn.innerHTML = `<div class="font-semibold">${fam.label}</div><div class="text-[10px] ${active ? 'text-cyan-200/80' : 'text-slate-400'}">${fam.sub}</div>`;
-            btn.onclick = () => applyCompareFamily(key);
+            btn.onclick = () => {
+                state.compareFamily = key;
+                state.shape2D = fam.d2;
+                state.shape3D = fam.d3;
+                state.shape4D = fam.d4;
+                rebuildGeometries();
+                renderShapeGrid();
+            };
             grid.appendChild(btn);
         });
         return;
@@ -1621,7 +2331,14 @@ function renderShapeGrid() {
 
 function updateStatsUI() {
     const activeGeom = geomCache[state.dimMode];
+    const activeParts = partsCache[state.dimMode];
     document.getElementById('polytope-stats').textContent = state.compareMode ? '2D | 3D | 4D' : activeGeom.statsText;
+    document.getElementById('part-count-badge').textContent = `${activeParts.length} 2D Parts`;
+
+    // Update Hierarchy Breakdown Banner
+    const activeShapeId = state.dimMode === '2d' ? state.shape2D : state.dimMode === '3d' ? state.shape3D : state.shape4D;
+    const hText = (HIERARCHY_TEXT[state.dimMode] && HIERARCHY_TEXT[state.dimMode][activeShapeId]) || '';
+    document.getElementById('hierarchy-breakdown').textContent = hText;
 
     // Compare mode headers
     const findName = (dim, id) => (SHAPE_CATALOG[dim].find(x => x.id === id) || {}).name || id;
@@ -1817,6 +2534,103 @@ function setProjection(mode) {
         : 'py-1 text-[11px] font-medium rounded-md text-slate-400 hover:text-white transition';
 }
 
+// --- Part Decomposition, 2D Net Unfold & Part Inspector Controls ---
+function setUnfoldPreset(preset) {
+    document.querySelectorAll('.unfold-preset-btn').forEach(b => {
+        b.classList.remove('bg-emerald-500/25', 'border-emerald-400/40', 'text-white');
+        if (!b.id.includes('net2d')) b.classList.add('bg-white/5', 'text-slate-300');
+    });
+    const activeBtn = document.getElementById(`unfold-preset-${preset}`);
+    if (activeBtn) {
+        activeBtn.classList.remove('bg-white/5', 'text-slate-300');
+        activeBtn.classList.add('bg-emerald-500/25', 'border', 'border-emerald-400/40', 'text-white');
+    }
+
+    const topLbl = document.getElementById('top-unfold-label');
+    const topBtn = document.getElementById('top-unfold-btn');
+
+    if (preset === 'assembled') {
+        state.targetExplode = 0.0;
+        state.targetUnfold2D = 0.0;
+        topLbl.textContent = 'Parts: Assembled';
+        topBtn.classList.remove('bg-emerald-500/20', 'border-emerald-400');
+    } else if (preset === 'exploded') {
+        state.targetExplode = 0.72;
+        state.targetUnfold2D = 0.0;
+        topLbl.textContent = 'Parts: Exploded';
+        topBtn.classList.add('bg-emerald-500/20', 'border-emerald-400');
+    } else if (preset === 'net2d') {
+        state.targetExplode = 0.22;
+        state.targetUnfold2D = 1.0;
+        // Gently slow down fast 4D spin when unfolding to flat 2D net so parts are easy to read
+        if (state.dimMode === '4d' || state.dimMode === '3d') {
+            state.cameraYaw = 0.0;
+            state.cameraPitch = 0.16;
+        }
+        topLbl.textContent = 'Parts: 2D Net';
+        topBtn.classList.add('bg-emerald-500/20', 'border-emerald-400');
+    }
+
+    document.getElementById('slider-explode').value = Math.round(state.targetExplode * 100);
+    document.getElementById('val-explode').textContent = `${Math.round(state.targetExplode * 100)}%`;
+    document.getElementById('slider-unfold2d').value = Math.round(state.targetUnfold2D * 100);
+    document.getElementById('val-unfold2d').textContent = `${Math.round(state.targetUnfold2D * 100)}%`;
+}
+
+function quickCycleUnfold() {
+    if (state.targetExplode < 0.1 && state.targetUnfold2D < 0.1) {
+        setUnfoldPreset('exploded');
+    } else if (state.targetUnfold2D < 0.5) {
+        setUnfoldPreset('net2d');
+    } else {
+        setUnfoldPreset('assembled');
+    }
+}
+
+function selectPartByIndex(idx) {
+    const activeParts = partsCache[state.dimMode];
+    if (idx < 0 || idx >= activeParts.length) {
+        clearSelectedPart();
+        return;
+    }
+    state.selectedPartIdx = idx;
+    const part = activeParts[idx];
+    document.getElementById('part-inspector-card').classList.remove('hidden');
+    document.getElementById('selected-part-title').textContent = part.label;
+    document.getElementById('selected-part-sub').textContent = part.subLabel;
+}
+
+function clearSelectedPart() {
+    state.selectedPartIdx = -1;
+    state.isolateSelected = false;
+    document.getElementById('part-inspector-card').classList.add('hidden');
+    updateIsolateUI();
+}
+
+function toggleIsolatePart() {
+    if (state.selectedPartIdx < 0) {
+        // Auto-select Part #0 and gently explode if nothing was clicked yet
+        if (state.targetExplode < 0.2) setUnfoldPreset('exploded');
+        selectPartByIndex(0);
+    }
+    state.isolateSelected = !state.isolateSelected;
+    updateIsolateUI();
+}
+
+function updateIsolateUI() {
+    const sideBtn = document.getElementById('sidebar-isolate-btn');
+    const cardBtn = document.getElementById('isolate-part-btn');
+    if (state.isolateSelected) {
+        sideBtn.textContent = 'Isolate: ON';
+        sideBtn.classList.add('bg-emerald-500/30', 'text-emerald-200', 'border-emerald-400/50');
+        cardBtn.textContent = 'Showing Isolated Part';
+    } else {
+        sideBtn.textContent = 'Isolate: OFF';
+        sideBtn.classList.remove('bg-emerald-500/30', 'text-emerald-200', 'border-emerald-400/50');
+        cardBtn.textContent = 'Isolate This Part';
+    }
+}
+
 function toggleSidebar() {
     const sb = document.getElementById('control-sidebar');
     sb.classList.toggle('hidden');
@@ -1828,6 +2642,8 @@ function resetAll() {
     state.cameraPitch = 0.34;
     state.cameraZoom = 5.8;
     state.slicePos = 0.0;
+    setUnfoldPreset('assembled');
+    clearSelectedPart();
     setMotoPreset('orbit');
     syncAngleUI();
     syncSliceUI();
@@ -1839,49 +2655,110 @@ function wrapAngle(deg) {
 }
 
 // ============================================================================
-// 6. POINTER, TOUCH, SLIDER & KEYBOARD BINDINGS
+// 6. POINTER, TOUCH, RAYCAST PART SELECTION, SLIDER & KEYBOARD BINDINGS
 // ============================================================================
 
 let isDragging = false;
 let isHyperDrag = false;
+let pointerDownPos = { x: 0, y: 0 };
 let prevPointer = { x: 0, y: 0 };
+const raycaster = new THREE.Raycaster();
+const pointerNDC = new THREE.Vector2();
+
+function hitTestPartAtClientXY(clientX, clientY) {
+    if (state.compareMode || stagePrimary.renderedPartTris.length === 0) return -1;
+    pointerNDC.x = (clientX / window.innerWidth) * 2 - 1;
+    pointerNDC.y = -(clientY / window.innerHeight) * 2 + 1;
+    raycaster.setFromCamera(pointerNDC, camera);
+
+    let closestDist = Infinity;
+    let hitPartIdx = -1;
+    const hitPoint = new THREE.Vector3();
+
+    for (const tri of stagePrimary.renderedPartTris) {
+        const res = raycaster.ray.intersectTriangle(tri.a, tri.b, tri.c, false, hitPoint);
+        if (res) {
+            const d = raycaster.ray.origin.distanceToSquared(res);
+            if (d < closestDist) {
+                closestDist = d;
+                hitPartIdx = tri.partIdx;
+            }
+        }
+    }
+    return hitPartIdx;
+}
 
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 
 canvas.addEventListener('pointerdown', (e) => {
     isDragging = true;
     isHyperDrag = e.shiftKey || e.button === 2;
+    pointerDownPos = { x: e.clientX, y: e.clientY };
     prevPointer = { x: e.clientX, y: e.clientY };
 });
 
 window.addEventListener('pointermove', (e) => {
-    if (!isDragging) return;
+    if (!isDragging) {
+        // Hover highlight over decomposed parts
+        const hovered = hitTestPartAtClientXY(e.clientX, e.clientY);
+        state.hoveredPartIdx = hovered;
+        canvas.style.cursor = hovered >= 0 ? 'pointer' : 'grab';
+        return;
+    }
     const dx = e.clientX - prevPointer.x;
     const dy = e.clientY - prevPointer.y;
     prevPointer = { x: e.clientX, y: e.clientY };
 
     if (!state.compareMode && state.dimMode === '2d') {
-        // Direct 2D planar rotation on drag
         state.angles.xy = wrapAngle(state.angles.xy + dx * 0.45);
         syncAngleUI();
     } else if (isHyperDrag || e.shiftKey) {
-        // 4D W-plane hyper-rotation
         state.angles.xw = wrapAngle(state.angles.xw + dx * 0.45);
         state.angles.yw = wrapAngle(state.angles.yw + dy * 0.45);
         syncAngleUI();
     } else {
-        // 3D Studio Camera Orbit
         state.cameraYaw -= dx * 0.007;
         state.cameraPitch = THREE.MathUtils.clamp(state.cameraPitch + dy * 0.007, 0.05, 1.42);
     }
 });
 
-window.addEventListener('pointerup', () => { isDragging = false; isHyperDrag = false; });
+window.addEventListener('pointerup', (e) => {
+    if (isDragging) {
+        const moveDist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+        // Clean click (without dragging) selects or toggles an individual part!
+        if (moveDist < 5) {
+            const clickedPart = hitTestPartAtClientXY(e.clientX, e.clientY);
+            if (clickedPart >= 0) {
+                if (state.selectedPartIdx === clickedPart) clearSelectedPart();
+                else selectPartByIndex(clickedPart);
+            }
+        }
+    }
+    isDragging = false;
+    isHyperDrag = false;
+});
 
 canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
     state.cameraZoom = THREE.MathUtils.clamp(state.cameraZoom + e.deltaY * 0.004, 2.8, 11.5);
 }, { passive: false });
+
+// Part Explode & 2D Net Unfold Sliders
+document.getElementById('slider-explode').addEventListener('input', (e) => {
+    const pct = parseFloat(e.target.value);
+    state.targetExplode = pct / 100;
+    document.getElementById('val-explode').textContent = `${Math.round(pct)}%`;
+    document.getElementById('top-unfold-label').textContent = pct > 5 ? `Exploded: ${Math.round(pct)}%` : 'Parts: Assembled';
+});
+
+document.getElementById('slider-unfold2d').addEventListener('input', (e) => {
+    const pct = parseFloat(e.target.value);
+    state.targetUnfold2D = pct / 100;
+    document.getElementById('val-unfold2d').textContent = `${Math.round(pct)}%`;
+    document.getElementById('top-unfold-label').textContent = pct > 5 ? `2D Net: ${Math.round(pct)}%` : 'Parts: Assembled';
+});
+
+document.getElementById('toggle-part-colors').addEventListener('change', e => state.colorCodeParts = e.target.checked);
 
 ['xy', 'xz', 'yz', 'xw', 'yw', 'zw'].forEach(plane => {
     document.getElementById(`slider-${plane}`).addEventListener('input', (e) => {
@@ -1912,6 +2789,7 @@ document.getElementById('toggle-wireframe').addEventListener('change', e => stat
 window.addEventListener('keydown', (e) => {
     if (e.key === ' ') { e.preventDefault(); toggleMasterMoto(); }
     if (e.key === 'c' || e.key === 'C') toggleCompareMode();
+    if (e.key === 'e' || e.key === 'E') quickCycleUnfold();
     if (e.key === '1') setDimensionMode('2d');
     if (e.key === '2') setDimensionMode('3d');
     if (e.key === '3') setDimensionMode('4d');
@@ -1929,6 +2807,11 @@ function animate(now) {
     requestAnimationFrame(animate);
     const dt = Math.min((now - lastTime) / 1000, 0.05);
     lastTime = now;
+
+    // Smoothly interpolate Explode & 2D Net Unfold animations
+    const lerpRate = Math.min(1, dt * 8.5);
+    state.explodeAmount += (state.targetExplode - state.explodeAmount) * lerpRate;
+    state.unfold2DAmount += (state.targetUnfold2D - state.unfold2DAmount) * lerpRate;
 
     // 1) Advance Unified Moto Engine
     if (state.motoPlaying) {
@@ -1980,7 +2863,7 @@ function animate(now) {
     if (!state.compareMode) {
         // --- SINGLE FULLSCREEN DIMENSION MODE ---
         hideAllStages();
-        updateStageGeometry(stagePrimary, geomCache[state.dimMode], radAngles);
+        updateStageGeometry(stagePrimary, geomCache[state.dimMode], partsCache[state.dimMode], radAngles, true);
 
         renderer.setViewport(0, 0, W, H);
         renderer.setScissor(0, 0, W, H);
@@ -1991,14 +2874,14 @@ function animate(now) {
         // --- SIDE-BY-SIDE COMPARE MODE (2D | 3D | 4D) ---
         const isDesktop = W >= 768;
         const panels = [
-            { stage: stageCompare2D, geom: geomCache['2d'], idx: 0, is2D: true },
-            { stage: stageCompare3D, geom: geomCache['3d'], idx: 1, is2D: false },
-            { stage: stageCompare4D, geom: geomCache['4d'], idx: 2, is2D: false }
+            { stage: stageCompare2D, geom: geomCache['2d'], parts: partsCache['2d'], idx: 0, is2D: true },
+            { stage: stageCompare3D, geom: geomCache['3d'], parts: partsCache['3d'], idx: 1, is2D: false },
+            { stage: stageCompare4D, geom: geomCache['4d'], parts: partsCache['4d'], idx: 2, is2D: false }
         ];
 
         panels.forEach(p => {
             hideAllStages();
-            updateStageGeometry(p.stage, p.geom, radAngles);
+            updateStageGeometry(p.stage, p.geom, p.parts, radAngles, false);
 
             // Compute viewport rect (3 columns on desktop, 3 stacked rows on mobile)
             const vx = isDesktop ? Math.floor((W / 3) * p.idx) : 0;
